@@ -1,0 +1,176 @@
+﻿@page "/"
+@using System.Runtime.InteropServices
+@using Blazor.ZeroStorage
+@using System.Text
+
+@inject IJSRuntime JS
+@inject ZeroStorage Storage
+
+<PageTitle>Blazor.ZeroStorage.Example</PageTitle>
+
+<div>
+	<button class="btn btn-primary" disabled=@(Storage.IsUnlocked) @onclick="() => Unlock(false)">Unlock</button>
+	<button class="btn btn-danger" disabled=@(!Storage.IsUnlocked) @onclick="Lock">Lock</button>
+</div>
+
+<div style="height: 1rem;"></div>
+
+<div>
+	<input type="text"
+		autocomplete="username webauthn"
+		@bind="_name"
+		placeholder="Enter passkey..."
+		disabled=@(Storage.IsUnlocked) />
+	<button class="btn btn-primary" disabled=@(Storage.IsUnlocked) @onclick="Create">Create</button>
+</div>
+
+<div style="height: 1rem;"></div>
+
+<div>
+	<button class="btn btn-primary" disabled=@(Storage.IsUnlocked) @onclick="Import">Import Recovery</button>
+	<button class="btn btn-danger" disabled=@(!Storage.IsUnlocked) @onclick="Export">Export Recovery</button>
+</div>
+
+<div style="height: 1rem;"></div>
+
+<div>
+	<input type="text" disabled=@(!Storage.IsUnlocked) @bind=_key placeholder="Key" />
+	<input type="text" disabled=@(!Storage.IsUnlocked) @bind=_value placeholder="Value" />
+	<button class="btn btn-primary" disabled=@(!Storage.IsUnlocked) @onclick="Set">Set</button>
+	<button class="btn btn-primary" disabled=@(!Storage.IsUnlocked) @onclick="Get">Get</button>
+	<button class="btn btn-danger" disabled=@(!Storage.IsUnlocked) @onclick="Delete">Delete</button>
+</div>
+
+@code
+{
+	private string _name = string.Empty;
+	private string _key = string.Empty;
+	private string _value = string.Empty;
+	private string _recordKey = string.Empty;
+	private string _recordValue = string.Empty;
+
+	protected override async Task OnInitializedAsync()
+	{
+		// Subscribe to state changes so the UI updates when unlocked/locked
+		Storage.OnStateChanged += StateHasChanged;
+
+		// Start listening for autofill
+		await Unlock(true);
+	}
+
+	private async Task Unlock(bool autofill)
+	{
+		try
+		{
+			bool result = await Storage.UnlockAsync(autofill);
+			if (result)
+				Console.WriteLine($"UnlockAsync({autofill}) succeeded.");
+			else
+				Console.WriteLine($"UnlockAsync({autofill}) was cancelled.");
+		}
+		catch (InvalidOperationException ex)
+		{
+			Console.WriteLine($"UnlockAsync({autofill}) failed: {ex.Message}");
+		}
+	}
+
+	private async Task Lock()
+	{
+		await Storage.LockAsync();
+		Console.WriteLine("ZeroStorage locked.");
+
+		_ = Unlock(true); // Start listening for autofill again
+	}
+
+	private async Task Create()
+	{
+		if (string.IsNullOrWhiteSpace(_name)) return;
+
+		try
+		{
+			bool result = await Storage.CreateAsync(_name);
+			if (result)
+				Console.WriteLine("CreateAsync() succeeded.");
+			else
+				Console.WriteLine("CreateAsync() was cancelled.");
+			_name = string.Empty;
+		}
+		catch (InvalidOperationException ex)
+		{
+			Console.WriteLine($"CreateAsync() failed: {ex.Message}");
+		}
+	}
+
+	private async Task Export()
+	{
+		string recovery = await Storage.ExportRecoveryKeyAsync();
+		await JS.InvokeVoidAsync("navigator.clipboard.writeText", recovery);
+		Console.WriteLine("Recovery key copied to clipboard.");
+	}
+
+	private async Task Import()
+	{
+		string? recovery = await JS.InvokeAsync<string>("prompt", "Enter recovery data:");
+		if (string.IsNullOrWhiteSpace(recovery)) return;
+
+		try
+		{
+			await Storage.ImportRecoveryKeyAsync(recovery);
+			Console.WriteLine("Recovery key import succeeded.");
+		}
+		catch (FormatException ex)
+		{
+			Console.WriteLine($"Recovery key import failed: {ex.Message}");
+		}
+	}
+
+	private async Task Set()
+	{
+		if (string.IsNullOrWhiteSpace(_key)) return;
+
+		try
+		{
+			await Storage.SetAsync(_key, _value);
+			Console.WriteLine($"Set {_key} = {_value}");
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine($"SetAsync failed: {ex.Message}");
+		}
+	}
+
+	private async Task Get()
+	{
+		if (string.IsNullOrWhiteSpace(_key)) return;
+
+		try
+		{
+			string? value = await Storage.GetAsync<string>(_key);
+			Console.WriteLine($"Get {_key} = {value}");
+
+			_value = value ?? string.Empty;
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine($"GetAsync failed: {ex.Message}");
+		}
+	}
+
+	private async Task Delete()
+	{
+		if (string.IsNullOrWhiteSpace(_key)) return;
+
+		try
+		{
+			await Storage.DeleteAsync(_key);
+			Console.WriteLine($"Removed {_key}");
+
+			_key = string.Empty;
+			_value = string.Empty;
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine($"DeleteAsync failed: {ex.Message}");
+		}
+	}
+}

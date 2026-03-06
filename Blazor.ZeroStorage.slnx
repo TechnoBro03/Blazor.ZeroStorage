@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Blazor.ZeroStorage/Blazor.ZeroStorage.csproj" />
+  <Project Path="Blazor.ZeroStorage.Example/Blazor.ZeroStorage.Example.csproj" />
+</Solution>
