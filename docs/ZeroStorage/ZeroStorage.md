@@ -32,7 +32,7 @@ public sealed class ZeroStorage : IAsyncDisposable
 | [SetAsync\<T\>(string, T, CancellationToken)](/docs/ZeroStorage/SetAsync.md) | Stores a value associated with the specified key. |
 | [GetAsync\<T\>(string, CancellationToken)](/docs/ZeroStorage/GetAsync.md) | Retrieves a value associated with the specified key. |
 | [DeleteAsync(string, CancellationToken)](/docs/ZeroStorage/DeleteAsync.md) | Deletes the value associated with the specified key. |
-| [DisposeAsync()](/docs/ZeroStorage/DisposeAsync.md) | Disposes the  by locking and releasing any resources. |
+| [DisposeAsync()](/docs/ZeroStorage/DisposeAsync.md) | Disposes the [ZeroStorage](/docs/ZeroStorage/ZeroStorage.md) instance by locking and releasing any resources. |
 
 ## Events
 
