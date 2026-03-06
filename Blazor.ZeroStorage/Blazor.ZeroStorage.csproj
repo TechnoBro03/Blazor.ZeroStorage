@@ -13,6 +13,8 @@
 		<Version>1.0.0</Version>
 
 		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<PackageLicenseFile>LICENSE</PackageLicenseFile>
+		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 
 		<RepositoryUrl>https://github.com/TechnoBro03/Blazor.ZeroStorage.git</RepositoryUrl>
 		<RepositoryType>git</RepositoryType> 
@@ -28,6 +30,7 @@
 
 	<ItemGroup>
 		<None Include="../README.md" Pack="true" PackagePath="" />
+		<None Include="../LICENSE" Pack="true" PackagePath="" />
 	</ItemGroup>
 
 	<ItemGroup>
