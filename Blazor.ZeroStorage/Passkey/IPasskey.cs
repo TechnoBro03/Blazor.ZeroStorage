@@ -1,7 +1,5 @@
 namespace Blazor.ZeroStorage.Passkey;
 
-using System.Security.Authentication;
-
 /// <summary>Provides methods for creating and retrieving passkey credentials.</summary>
 internal interface IPasskey : IAsyncDisposable
 {
