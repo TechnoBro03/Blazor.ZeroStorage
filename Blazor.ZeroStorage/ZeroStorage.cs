@@ -10,7 +10,7 @@ using Blazor.ZeroStorage.Passkey;
 using System.Security.Cryptography;
 
 /// <summary>A secure, zero-storage, zero-knowledge encrypted storage solution for Blazor applications.</summary>
-public sealed class ZeroStorage : IAsyncDisposable
+public sealed class ZeroStorage : IDisposable, IAsyncDisposable
 {
 	#region Constructors
 	/// <summary>Initializes a new instance of the <see cref="ZeroStorage"/> class with the specified dependencies.</summary>
@@ -176,14 +176,32 @@ public sealed class ZeroStorage : IAsyncDisposable
 		await _storage.DeleteAsync(DbStore, hashedKey, cancellationToken);
 	}
 
+	private int _disposed;
+
+	/// <inheritdoc />
+	public void Dispose()
+	{
+		if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+		Key = null;
+		_lock?.Dispose();
+	}
+
 	/// <inheritdoc />
 	public async ValueTask DisposeAsync()
 	{
-		await LockAsync();
-		await _crypto.DisposeAsync();
-		await _storage.DisposeAsync();
-		await _passkey.DisposeAsync();
-		_lock.Dispose();
+		if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+
+		try
+		{
+			if (_crypto is not null) await _crypto.DisposeAsync().ConfigureAwait(false);
+			if (_storage is not null) await _storage.DisposeAsync().ConfigureAwait(false);
+			if (_passkey is not null) await _passkey.DisposeAsync().ConfigureAwait(false);
+		}
+		finally
+		{
+			Key = null;
+			_lock.Dispose();
+		}
 	}
 	#endregion Methods
 
